@@ -15,3 +15,5 @@ def health_check():
     except OperationalError:
         return JSONResponse(status_code=503, content={"status": "unhealthy"})
     return {"status": "healthy"}
+
+
