@@ -25,6 +25,6 @@ class Ativo(Base):
     descricao: Mapped[str] = mapped_column(String(100))
     localizacao: Mapped[str | None] = mapped_column(String(50))
 
-    status: Mapped[StatusAtivo] = mapped_column(Enum(StatusAtivo,native_enum=False), default=StatusAtivo.EM_FUNCIONAMENTO)
-    criticidade: Mapped[Criticidade] = mapped_column(Enum(Criticidade,native_enum=False))
+    status: Mapped[StatusAtivo] = mapped_column(Enum(StatusAtivo,native_enum=False,values_callable=lambda e: [m.value for m in e]), default=StatusAtivo.EM_FUNCIONAMENTO)
+    criticidade: Mapped[Criticidade] = mapped_column(Enum(Criticidade,native_enum=False,values_callable=lambda e: [m.value for m in e]))
     horimetro_atual: Mapped[Decimal] = mapped_column(Numeric(precision=10, scale=2), default=Decimal("0.00"))
