@@ -1,11 +1,10 @@
 from fastapi import Depends, FastAPI
-from sqlalchemy import text
+from sqlalchemy import select, text
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, IntegrityError
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-
-from app.schemas import AtivoCreate, AtivoRead
+from app.schemas import AtivoCreate, AtivoRead, AtivoUpdate
 from app.database import get_db
 from app.models import Ativo
 from app.database import engine
@@ -31,5 +30,35 @@ def criar_ativo(dados: AtivoCreate, db: Session = Depends(get_db)):
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail=f"Ativo {dados.tag} já cadastrado")
+    db.refresh(ativo)
+    return ativo
+
+@app.get("/ativos", response_model=list[AtivoRead])
+def listar_ativos(db: Session = Depends(get_db)):
+    ativos = db.scalars(select(Ativo)).all()
+    return ativos
+
+@app.get("/ativos/{ativo_id}", response_model=AtivoRead)
+def buscar_ativo(ativo_id: int, db: Session = Depends(get_db)):
+    ativo = db.get(Ativo, ativo_id)
+    if ativo is None:
+        raise HTTPException(status_code=404, detail=f"Ativo {ativo_id} não encontrado")
+    return ativo
+
+@app.patch("/ativos/{ativo_id}", response_model=AtivoRead)
+def atualizar_ativo(ativo_id: int, dados:AtivoUpdate, db: Session = Depends(get_db)):
+    ativo = db.get(Ativo, ativo_id)
+    if ativo is None:
+        raise HTTPException(status_code=404, detail=f"Ativo {ativo_id} não encontrado")
+
+    alteracoes = dados.model_dump(exclude_unset=True)
+    for campo, valor in alteracoes.items():
+        setattr(ativo, campo, valor)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=f"tag {dados.tag} já existe")
     db.refresh(ativo)
     return ativo

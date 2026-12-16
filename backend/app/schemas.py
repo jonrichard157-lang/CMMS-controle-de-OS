@@ -16,3 +16,11 @@ class AtivoRead(AtivoCreate):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+class AtivoUpdate(BaseModel):
+    tag: str | None = None
+    fabricante: str | None = None
+    descricao: str | None = None
+    localizacao: str | None = None
+    status: StatusAtivo | None = None
+    criticidade: Criticidade | None = None
+    horimetro_atual: Decimal | None = None
