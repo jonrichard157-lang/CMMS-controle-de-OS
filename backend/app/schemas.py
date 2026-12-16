@@ -1,5 +1,5 @@
 from pydantic import BaseModel, ConfigDict
-from app.models import StatusAtivo, Criticidade
+from app.models import Ativo, StatusAtivo, Criticidade
 from decimal import Decimal
 
 class AtivoCreate(BaseModel):
