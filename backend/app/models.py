@@ -32,7 +32,7 @@ class Ativo(Base):
 
 class TipoGatilho(str, enum.Enum):
     HORIMETRO = "horimetro"
-    DATA = "data"
+    DIAS = "dias"
 
 class PlanoManutencao(Base):
     

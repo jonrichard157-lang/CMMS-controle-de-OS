@@ -38,3 +38,13 @@ class PlanoRead(PlanoCreate):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+
+class TarefaCreate(BaseModel):
+    descricao: str
+    ordem: int = Field(..., gt=0)
+
+class TarefaRead(TarefaCreate): 
+
+    model_config = ConfigDict(from_attributes=True)
+    plano_manutencao_id: int
+    id: int

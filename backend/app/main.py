@@ -4,9 +4,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, IntegrityError
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from app.schemas import AtivoCreate, AtivoRead, AtivoUpdate, PlanoCreate, PlanoRead
+from app.schemas import AtivoCreate, AtivoRead, AtivoUpdate, PlanoCreate, PlanoRead, TarefaCreate, TarefaRead
 from app.database import get_db
-from app.models import Ativo, PlanoManutencao
+from app.models import Ativo, PlanoManutencao, TarefaPlano
 from app.database import engine
 
 app = FastAPI()
@@ -33,18 +33,6 @@ def criar_ativo(dados: AtivoCreate, db: Session = Depends(get_db)):
     db.refresh(ativo)
     return ativo
 
-@app.post("/planos", response_model=PlanoRead, status_code=201)
-def criar_plano(dados: PlanoCreate, db: Session = Depends(get_db)):
-    ativo = db.get(Ativo, dados.ativo_id)
-    if ativo is None:
-        raise HTTPException(status_code=404, detail=f"Ativo {dados.ativo_id} não encontrado")
-    plano = PlanoManutencao(**dados.model_dump())
-    db.add(plano)
-    db.commit()
-    db.refresh(plano)
-    return plano
-
-
 @app.get("/ativos", response_model=list[AtivoRead])
 def listar_ativos(db: Session = Depends(get_db)):
     ativos = db.scalars(select(Ativo)).all()
@@ -56,6 +44,49 @@ def buscar_ativo(ativo_id: int, db: Session = Depends(get_db)):
     if ativo is None:
         raise HTTPException(status_code=404, detail=f"Ativo {ativo_id} não encontrado")
     return ativo
+
+@app.post("/planos", response_model=PlanoRead, status_code=201)
+def criar_plano(dados: PlanoCreate, db: Session = Depends(get_db)):
+    ativo = db.get(Ativo, dados.ativo_id)
+    if ativo is None:
+        raise HTTPException(status_code=404, detail=f"Ativo {dados.ativo_id} não encontrado")
+    plano = PlanoManutencao(**dados.model_dump())
+    db.add(plano)
+    db.commit()
+    db.refresh(plano)
+    return plano
+
+@app.post("/planos/{plano_id}/tarefas", response_model=TarefaRead, status_code=201)
+def criar_tarefa(plano_id: int, dados: TarefaCreate, db: Session = Depends(get_db)):
+    plano = db.get(PlanoManutencao, plano_id)
+    if plano is None:
+        raise HTTPException(status_code=404, detail=f"Plano {plano_id} não encontrado")
+    tarefa = TarefaPlano(plano_manutencao_id=plano_id, **dados.model_dump())
+    db.add(tarefa)
+    db.commit()
+    db.refresh(tarefa)
+    return tarefa
+
+
+@app.get("/planos", response_model=list[PlanoRead])
+def listar_planos(db: Session = Depends(get_db)):
+    planos = db.scalars(select(PlanoManutencao)).all()
+    return planos
+
+@app.get("/planos/{plano_id}", response_model=PlanoRead)
+def buscar_plano(plano_id: int, db: Session = Depends(get_db)): 
+    plano = db.get(PlanoManutencao, plano_id)
+    if plano is None:
+        raise HTTPException(status_code=404, detail=f"Plano {plano_id} não encontrado")
+    return plano
+
+@app.get("/planos/{plano_id}/tarefas", response_model=list[TarefaRead])
+def listar_tarefas(plano_id: int, db: Session = Depends(get_db)):
+    plano = db.get(PlanoManutencao, plano_id)
+    if plano is None:
+        raise HTTPException(status_code=404, detail=f"Plano {plano_id} não encontrado")
+    tarefas = db.scalars(select(TarefaPlano).where(TarefaPlano.plano_manutencao_id == plano_id).order_by(TarefaPlano.ordem)).all()
+    return tarefas
 
 @app.patch("/ativos/{ativo_id}", response_model=AtivoRead)
 def atualizar_ativo(ativo_id: int, dados:AtivoUpdate, db: Session = Depends(get_db)):
