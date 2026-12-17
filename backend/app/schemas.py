@@ -1,5 +1,6 @@
-from pydantic import BaseModel, ConfigDict
-from app.models import Ativo, StatusAtivo, Criticidade
+from pydantic import BaseModel, ConfigDict, Field
+from app.models import Ativo, StatusAtivo, Criticidade, TipoGatilho
+from datetime import date
 from decimal import Decimal
 
 class AtivoCreate(BaseModel):
@@ -24,3 +25,16 @@ class AtivoUpdate(BaseModel):
     status: StatusAtivo | None = None
     criticidade: Criticidade | None = None
     horimetro_atual: Decimal | None = None
+
+class PlanoCreate(BaseModel):
+    ativo_id: int
+    descricao: str
+    tipo_gatilho: TipoGatilho
+    ultima_execucao: date | None = None 
+    intervalo: int = Field(..., gt=0)
+    vigente: bool = True
+
+class PlanoRead(PlanoCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
