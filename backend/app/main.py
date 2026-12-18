@@ -9,9 +9,9 @@ from app.database import get_db
 from app.models import Ativo, PlanoManutencao, TarefaPlano
 from app.database import engine
 
-app = FastAPI()
+app = FastAPI(title="CMMS - Controle de OS", description="Sistema de controle de manutenção", version="0.1.0")
 
-@app.get("/health")
+@app.get("/health", tags=["Sistema"])
 def health_check():
     try: 
         with engine.connect() as conn:
@@ -21,7 +21,7 @@ def health_check():
     return {"status": "healthy"}
 
 
-@app.post("/ativos", response_model=AtivoRead, status_code=201)
+@app.post("/ativos", tags=["Ativos"], response_model=AtivoRead, status_code=201)
 def criar_ativo(dados: AtivoCreate, db: Session = Depends(get_db)):
     ativo = Ativo(**dados.model_dump())
     db.add(ativo)
@@ -33,19 +33,20 @@ def criar_ativo(dados: AtivoCreate, db: Session = Depends(get_db)):
     db.refresh(ativo)
     return ativo
 
-@app.get("/ativos", response_model=list[AtivoRead])
+@app.get("/ativos", tags=["Ativos"], response_model=list[AtivoRead])
 def listar_ativos(db: Session = Depends(get_db)):
     ativos = db.scalars(select(Ativo)).all()
     return ativos
 
-@app.get("/ativos/{ativo_id}", response_model=AtivoRead)
+@app.get("/ativos/{ativo_id}", tags=["Ativos"], response_model=AtivoRead)
 def buscar_ativo(ativo_id: int, db: Session = Depends(get_db)):
     ativo = db.get(Ativo, ativo_id)
     if ativo is None:
         raise HTTPException(status_code=404, detail=f"Ativo {ativo_id} não encontrado")
     return ativo
 
-@app.post("/planos", response_model=PlanoRead, status_code=201)
+
+@app.post("/planos", tags=["Planos"], response_model=PlanoRead, status_code=201)
 def criar_plano(dados: PlanoCreate, db: Session = Depends(get_db)):
     ativo = db.get(Ativo, dados.ativo_id)
     if ativo is None:
@@ -56,7 +57,19 @@ def criar_plano(dados: PlanoCreate, db: Session = Depends(get_db)):
     db.refresh(plano)
     return plano
 
-@app.post("/planos/{plano_id}/tarefas", response_model=TarefaRead, status_code=201)
+@app.get("/planos", tags=["Planos"], response_model=list[PlanoRead])
+def listar_planos(db: Session = Depends(get_db)):
+    planos = db.scalars(select(PlanoManutencao)).all()
+    return planos
+
+@app.get("/planos/{plano_id}", tags=["Planos"], response_model=PlanoRead)
+def buscar_plano(plano_id: int, db: Session = Depends(get_db)): 
+    plano = db.get(PlanoManutencao, plano_id)
+    if plano is None:
+        raise HTTPException(status_code=404, detail=f"Plano {plano_id} não encontrado")
+    return plano
+
+@app.post("/planos/{plano_id}/tarefas", tags=["Planos"], response_model=TarefaRead, status_code=201)
 def criar_tarefa(plano_id: int, dados: TarefaCreate, db: Session = Depends(get_db)):
     plano = db.get(PlanoManutencao, plano_id)
     if plano is None:
@@ -68,19 +81,8 @@ def criar_tarefa(plano_id: int, dados: TarefaCreate, db: Session = Depends(get_d
     return tarefa
 
 
-@app.get("/planos", response_model=list[PlanoRead])
-def listar_planos(db: Session = Depends(get_db)):
-    planos = db.scalars(select(PlanoManutencao)).all()
-    return planos
 
-@app.get("/planos/{plano_id}", response_model=PlanoRead)
-def buscar_plano(plano_id: int, db: Session = Depends(get_db)): 
-    plano = db.get(PlanoManutencao, plano_id)
-    if plano is None:
-        raise HTTPException(status_code=404, detail=f"Plano {plano_id} não encontrado")
-    return plano
-
-@app.get("/planos/{plano_id}/tarefas", response_model=list[TarefaRead])
+@app.get("/planos/{plano_id}/tarefas", tags=["Planos"], response_model=list[TarefaRead])
 def listar_tarefas(plano_id: int, db: Session = Depends(get_db)):
     plano = db.get(PlanoManutencao, plano_id)
     if plano is None:
@@ -88,7 +90,7 @@ def listar_tarefas(plano_id: int, db: Session = Depends(get_db)):
     tarefas = db.scalars(select(TarefaPlano).where(TarefaPlano.plano_manutencao_id == plano_id).order_by(TarefaPlano.ordem)).all()
     return tarefas
 
-@app.patch("/ativos/{ativo_id}", response_model=AtivoRead)
+@app.patch("/ativos/{ativo_id}", tags=["Ativos"], response_model=AtivoRead)
 def atualizar_ativo(ativo_id: int, dados:AtivoUpdate, db: Session = Depends(get_db)):
     ativo = db.get(Ativo, ativo_id)
     if ativo is None:
