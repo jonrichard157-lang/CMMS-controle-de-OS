@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
-from app.models import Ativo, StatusAtivo, Criticidade, TipoGatilho
-from datetime import date
+from app.models import Ativo, StatusAtivo, Criticidade, TipoGatilho, PlanoManutencao, TarefaPlano, TipoOS, StatusOS
+from datetime import date, datetime
 from decimal import Decimal
 
 class AtivoCreate(BaseModel):
@@ -47,4 +47,19 @@ class TarefaRead(TarefaCreate):
 
     model_config = ConfigDict(from_attributes=True)
     plano_manutencao_id: int
+    id: int
+
+class OsCreate(BaseModel):
+    ativo_id: int
+    plano_manutencao_id: int | None = None
+    tipo: TipoOS
+    descricao: str
+
+class OsRead(OsCreate):
+    model_config = ConfigDict(from_attributes=True)
+    status: StatusOS
+    aberta_em: datetime
+    iniciada_em: datetime | None = None
+    concluida_em: datetime | None = None
+
     id: int
