@@ -1,6 +1,6 @@
 import enum
-from datetime import date
-from sqlalchemy import String, Enum, Numeric, ForeignKey
+from datetime import date, datetime
+from sqlalchemy import String, Enum, Numeric, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column
 from decimal import Decimal
 from app.database import Base
@@ -54,3 +54,27 @@ class TarefaPlano(Base):
     plano_manutencao_id: Mapped[int] = mapped_column(ForeignKey("plano_manutencao.id"))
     descricao: Mapped[str] = mapped_column(String(100))
     ordem: Mapped[int] = mapped_column()
+
+class TipoOS(str, enum.Enum):
+    PREVENTIVA = "preventiva"
+    CORRETIVA = "corretiva"
+
+class StatusOS(str, enum.Enum):
+    ABERTA = "aberta"
+    EM_EXECUCAO = "em_execucao"
+    CONCLUIDA = "concluida"
+    CANCELADA = "cancelada"
+
+class OrdemServico(Base):
+
+    __tablename__ = "ordem_servico"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ativo_id: Mapped[int] = mapped_column(ForeignKey("ativo.id"))
+    plano_manutencao_id: Mapped[int | None] = mapped_column(ForeignKey("plano_manutencao.id"))
+    tipo: Mapped[TipoOS] = mapped_column(Enum(TipoOS, native_enum=False, values_callable=lambda e: [m.value for m in e]))
+    status: Mapped[StatusOS] = mapped_column(Enum(StatusOS, native_enum=False, values_callable=lambda e: [m.value for m in e]), default=StatusOS.ABERTA)
+    descricao: Mapped[str] = mapped_column(String(100))
+    aberta_em: Mapped[datetime] = mapped_column(server_default=func.now())
+    iniciada_em: Mapped[datetime | None] = mapped_column()
+    concluida_em: Mapped[datetime | None] = mapped_column()
