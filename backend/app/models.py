@@ -1,6 +1,6 @@
 import enum
 from datetime import date, datetime
-from sqlalchemy import String, Enum, Numeric, ForeignKey, func
+from sqlalchemy import String, Enum, Numeric, ForeignKey, func, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 from decimal import Decimal
 from app.database import Base
@@ -75,6 +75,6 @@ class OrdemServico(Base):
     tipo: Mapped[TipoOS] = mapped_column(Enum(TipoOS, native_enum=False, values_callable=lambda e: [m.value for m in e]))
     status: Mapped[StatusOS] = mapped_column(Enum(StatusOS, native_enum=False, values_callable=lambda e: [m.value for m in e]), default=StatusOS.ABERTA)
     descricao: Mapped[str] = mapped_column(String(100))
-    aberta_em: Mapped[datetime] = mapped_column(server_default=func.now())
-    iniciada_em: Mapped[datetime | None] = mapped_column()
-    concluida_em: Mapped[datetime | None] = mapped_column()
+    aberta_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    iniciada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    concluida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

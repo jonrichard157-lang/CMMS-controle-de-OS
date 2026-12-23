@@ -1,12 +1,12 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI   
 from sqlalchemy import select, text
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, IntegrityError
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from app.schemas import AtivoCreate, AtivoRead, AtivoUpdate, PlanoCreate, PlanoRead, TarefaCreate, TarefaRead
+from app.schemas import AtivoCreate, AtivoRead, AtivoUpdate, PlanoCreate, PlanoRead, TarefaCreate, TarefaRead, OsCreate, OsRead
 from app.database import get_db
-from app.models import Ativo, PlanoManutencao, TarefaPlano
+from app.models import Ativo, PlanoManutencao, TarefaPlano, OrdemServico
 from app.database import engine
 
 app = FastAPI(title="CMMS - Controle de OS", description="Sistema de controle de manutenção", version="0.1.0")
@@ -108,3 +108,17 @@ def atualizar_ativo(ativo_id: int, dados:AtivoUpdate, db: Session = Depends(get_
     db.refresh(ativo)
     return ativo
 
+@app.post("/ordens", tags=["Ordens de Serviço"], response_model=OsRead, status_code=201)
+def criar_ordem(dados: OsCreate, db: Session = Depends(get_db)):
+    ativo = db.get(Ativo, dados.ativo_id)
+    if ativo is None:
+        raise HTTPException(status_code=404, detail=f"Ativo {dados.ativo_id} não encontrado")
+    if dados.plano_manutencao_id is not None:
+        plano = db.get (PlanoManutencao, dados.plano_manutencao_id)
+        if plano is None:
+            raise  HTTPException (status_code = 404, detail = f"Plano {dados.plano_manutencao_id} não encontrado")
+    ordem = OrdemServico(**dados.model_dump())
+    db.add(ordem)
+    db.commit()
+    db.refresh(ordem)
+    return ordem
