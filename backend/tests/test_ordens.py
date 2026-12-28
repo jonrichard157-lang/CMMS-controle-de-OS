@@ -1,6 +1,4 @@
 from test_ativos import ATIVO_VALIDO
-
-
 def test_criar_ordem(client):
     # preparar
     resposta_ativo = client.post("/ativos", json=ATIVO_VALIDO)
@@ -22,10 +20,9 @@ def test_buscar_ordem_inexistente(client):
     assert response.status_code == 404
 
 def test_criar_ordem_ativo_inexistente(client):
-        response = client.post("/ordens", json={
-            "ativo_id": 999,
-            "tipo": "corretiva",
-            "descricao": "Eixo do redutor quebrado",
-        })
-
-
+    response = client.post("/ordens", json={
+        "ativo_id": 999,
+        "tipo": "corretiva",
+        "descricao": "Eixo do redutor quebrado",
+    })
+    assert response.status_code == 404
