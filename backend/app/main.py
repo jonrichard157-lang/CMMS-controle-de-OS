@@ -108,6 +108,18 @@ def atualizar_ativo(ativo_id: int, dados:AtivoUpdate, db: Session = Depends(get_
     db.refresh(ativo)
     return ativo
 
+@app.get("/ordens/{ordem_id}", tags=["Ordens de Serviço"], response_model=OsRead)
+def buscar_ordem(ordem_id: int, db: Session = Depends(get_db)): 
+    ordem = db.get(OrdemServico, ordem_id)
+    if ordem is None:
+        raise HTTPException(status_code=404, detail=f"Ordem {ordem_id} não encontrado")
+    return ordem
+
+@app.get("/ordens", tags=["Ordens de Serviço"], response_model=list[OsRead])
+def listar_ordens(db: Session = Depends(get_db)):
+    ordens = db.scalars(select(OrdemServico)).all()
+    return ordens
+
 @app.post("/ordens", tags=["Ordens de Serviço"], response_model=OsRead, status_code=201)
 def criar_ordem(dados: OsCreate, db: Session = Depends(get_db)):
     ativo = db.get(Ativo, dados.ativo_id)
@@ -117,7 +129,10 @@ def criar_ordem(dados: OsCreate, db: Session = Depends(get_db)):
         plano = db.get (PlanoManutencao, dados.plano_manutencao_id)
         if plano is None:
             raise  HTTPException (status_code = 404, detail = f"Plano {dados.plano_manutencao_id} não encontrado")
-    ordem = OrdemServico(**dados.model_dump())
+        if plano.ativo_id != dados.ativo_id:
+            raise HTTPException (status_code= 409, detail="plano pertence a outro ativo")
+    ordem = OrdemServico(**dados.model_dump())  
+        
     db.add(ordem)
     db.commit()
     db.refresh(ordem)
