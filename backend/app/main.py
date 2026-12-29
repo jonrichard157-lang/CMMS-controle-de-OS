@@ -150,3 +150,29 @@ def iniciar_ordem(ordem_id: int, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(ordem)
     return ordem
+
+@app.post("/ordens/{ordem_id}/concluir", tags=["Ordens de Serviço"], response_model=OsRead)
+def concluir_ordem(ordem_id: int, db: Session = Depends(get_db)):
+    ordem = db.get(OrdemServico, ordem_id)
+    if ordem is None:
+        raise HTTPException(status_code=404, detail=f"ordem {ordem_id} não encontrada")
+    if ordem.status != StatusOS.EM_EXECUCAO:
+        raise HTTPException(status_code=409, detail="Só Ordem em execução pode concluida")
+    ordem.status = StatusOS.CONCLUIDA
+    ordem.concluida_em = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(ordem)
+    return ordem
+
+@app.post("/ordens/{ordem_id}/cancelar", tags=["Ordens de Serviço"], response_model=OsRead)
+def cancelar_ordem(ordem_id: int, db: Session = Depends(get_db)):
+    ordem = db.get(OrdemServico, ordem_id)
+    if ordem is None:
+        raise HTTPException(status_code=404, detail=f"ordem {ordem_id} não encontrada")
+    if ordem.status not in (StatusOS.ABERTA, StatusOS.EM_EXECUCAO):
+        raise HTTPException(status_code=409, detail="Só ordem aberta ou em_execução pode ser cancelada")
+    ordem.status = StatusOS.CANCELADA
+    db.commit()
+    db.refresh(ordem)
+    return ordem
+
