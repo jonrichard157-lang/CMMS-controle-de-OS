@@ -6,9 +6,9 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from app.schemas import AtivoCreate, AtivoRead, AtivoUpdate, PlanoCreate, PlanoRead, TarefaCreate, TarefaRead, OsCreate, OsRead
 from app.database import get_db
-from app.models import Ativo, PlanoManutencao, TarefaPlano, OrdemServico
+from app.models import Ativo, PlanoManutencao, TarefaPlano, OrdemServico, StatusOS
 from app.database import engine
-
+from datetime import datetime,timezone
 app = FastAPI(title="CMMS - Controle de OS", description="Sistema de controle de manutenção", version="0.1.0")
 
 @app.get("/health", tags=["Sistema"])
@@ -112,7 +112,7 @@ def atualizar_ativo(ativo_id: int, dados:AtivoUpdate, db: Session = Depends(get_
 def buscar_ordem(ordem_id: int, db: Session = Depends(get_db)): 
     ordem = db.get(OrdemServico, ordem_id)
     if ordem is None:
-        raise HTTPException(status_code=404, detail=f"Ordem {ordem_id} não encontrado")
+        raise HTTPException(status_code=404, detail=f"Ordem {ordem_id} não encontrada")
     return ordem
 
 @app.get("/ordens", tags=["Ordens de Serviço"], response_model=list[OsRead])
@@ -134,6 +134,19 @@ def criar_ordem(dados: OsCreate, db: Session = Depends(get_db)):
     ordem = OrdemServico(**dados.model_dump())  
         
     db.add(ordem)
+    db.commit()
+    db.refresh(ordem)
+    return ordem
+
+@app.post("/ordens/{ordem_id}/iniciar", tags=["Ordens de Serviço"], response_model=OsRead)
+def iniciar_ordem(ordem_id: int, db: Session = Depends(get_db)):
+    ordem = db.get(OrdemServico, ordem_id)
+    if ordem is None:
+        raise HTTPException(status_code=404, detail=f"ordem {ordem_id} não encontrada")
+    if ordem.status != StatusOS.ABERTA:
+        raise HTTPException(status_code=409, detail="Só Ordem aberta pode ser iniciada")
+    ordem.status = StatusOS.EM_EXECUCAO
+    ordem.iniciada_em = datetime.now(timezone.utc)
     db.commit()
     db.refresh(ordem)
     return ordem
